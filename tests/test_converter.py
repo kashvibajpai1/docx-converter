@@ -18,6 +18,7 @@ from tests.build_fixtures import (
     make_headings_doc, make_nested_lists_doc, make_ordered_lists_doc,
     make_table_doc, make_inline_formatting_doc, make_hyperlink_doc,
     make_empty_doc, make_unicode_rtl_doc, make_footnotes_doc,
+    make_style_based_list_doc,
 )
 
 
@@ -126,6 +127,31 @@ class TestNestedLists:
         assert self.html.count('<ul>') == self.html.count('</ul>')
         assert self.html.count('<li>') == self.html.count('</li>') or \
                self.html.count('<li') == self.html.count('</li>')
+
+    def test_valid_html(self):
+        _assert_valid_html(self.html)
+
+
+# ---------------------------------------------------------------------------
+# 4b. Lists whose numId lives on the paragraph style, not the paragraph
+#     (Word's "List Bullet" quick style; what python-docx's style=
+#     'List Bullet' writes — no direct w:numPr on the paragraph itself)
+# ---------------------------------------------------------------------------
+class TestStyleBasedList:
+    def setup_method(self):
+        self.html = _html(make_style_based_list_doc())
+
+    def test_ul_present(self):
+        assert '<ul>' in self.html
+
+    def test_not_flattened_to_plain_paragraphs(self):
+        assert '<li>Grew revenue</li>' in self.html
+        assert '<p>Grew revenue</p>' not in self.html
+
+    def test_all_items_present(self):
+        assert 'Grew revenue' in self.html
+        assert 'Shipped 3 features' in self.html
+        assert 'Hired 2 engineers' in self.html
 
     def test_valid_html(self):
         _assert_valid_html(self.html)
@@ -388,7 +414,9 @@ class TestTokenEfficiency:
         html = convert(_make_docx(doc))
         assert '\u201c' not in html
         assert '\u201d' not in html
-        assert '"Hello"' in html
+        # Normalized to ASCII '"', which the HTML builder then escapes to
+        # the entity form (safe, valid, and what the output actually is).
+        assert '&quot;Hello&quot;' in html or '"Hello"' in html
 
     def test_no_div_tags(self):
         html = _html(make_headings_doc())

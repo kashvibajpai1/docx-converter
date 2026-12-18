@@ -122,6 +122,14 @@ class DocumentParser:
                 val = bidi.get(_w('val'), '1')
                 is_rtl = val not in ('0', 'false')
 
+        # No direct w:numPr on the paragraph itself — fall back to the
+        # paragraph style's own numPr (e.g. Word's "List Bullet"/"List
+        # Number" quick styles declare numId on the style, not per-paragraph).
+        if num_id is None:
+            style_numid = self.styles.get_list_numid(style_id)
+            if style_numid is not None:
+                num_id, ilvl = style_numid
+
         html_tag = self.styles.get_tag(style_id)
 
         # Collect inline content

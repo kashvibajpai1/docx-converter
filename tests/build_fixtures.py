@@ -47,6 +47,10 @@ STYLES = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="Normal">
     <w:name w:val="Normal"/>
   </w:style>
+  <w:style w:type="paragraph" w:styleId="ListBullet">
+    <w:name w:val="List Bullet"/>
+    <w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr>
+  </w:style>
 </w:styles>'''
 
 NUMBERING = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -126,6 +130,20 @@ def make_nested_lists_doc() -> bytes:
         _p('Item 2.1.1', num_id='1', ilvl=2),
         _p('Item 2.1.1.1', num_id='1', ilvl=3),
         _p('Item 2.1.1.1.1', num_id='1', ilvl=4),
+    ]
+    body = '\n'.join(items)
+    doc = f'<?xml version="1.0" encoding="UTF-8"?><w:document {W_NS} {R_NS}><w:body>{body}</w:body></w:document>'
+    return _make_docx(doc)
+
+
+def make_style_based_list_doc() -> bytes:
+    """List items that rely on the paragraph *style's* own w:numPr (Word's
+    "List Bullet" quick style, and what python-docx's `style='List Bullet'`
+    produces) instead of setting w:numPr directly on each paragraph."""
+    items = [
+        _p('Grew revenue', style='ListBullet'),
+        _p('Shipped 3 features', style='ListBullet'),
+        _p('Hired 2 engineers', style='ListBullet'),
     ]
     body = '\n'.join(items)
     doc = f'<?xml version="1.0" encoding="UTF-8"?><w:document {W_NS} {R_NS}><w:body>{body}</w:body></w:document>'

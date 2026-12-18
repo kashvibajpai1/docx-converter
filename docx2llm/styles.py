@@ -24,6 +24,10 @@ class StyleRegistry:
     def __init__(self) -> None:
         self._by_id: Dict[str, Tuple[str, str]] = {}   # styleId → (tag, name)
         self._by_name: Dict[str, str] = {}              # lower name → tag
+        # styleId → (numId, ilvl), for styles (e.g. Word's "List Bullet"/
+        # "List Number" quick styles) that carry their own w:numPr instead
+        # of each paragraph setting it directly.
+        self._list_numid: Dict[str, Tuple[str, int]] = {}
 
     # ------------------------------------------------------------------
     def parse(self, xml_bytes: bytes) -> None:
@@ -41,6 +45,23 @@ class StyleRegistry:
             tag = self._resolve_tag(name, stype)
             self._by_id[sid] = (tag, name)
             self._by_name[name.lower()] = tag
+
+            ppr = style.find('w:pPr', NS)
+            if ppr is not None:
+                numpr = ppr.find('w:numPr', NS)
+                if numpr is not None:
+                    numid_el = numpr.find('w:numId', NS)
+                    if numid_el is not None:
+                        num_id = numid_el.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val', '')
+                        ilvl = 0
+                        ilvl_el = numpr.find('w:ilvl', NS)
+                        if ilvl_el is not None:
+                            try:
+                                ilvl = int(ilvl_el.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val', '0'))
+                            except ValueError:
+                                ilvl = 0
+                        if num_id:
+                            self._list_numid[sid] = (num_id, ilvl)
 
     # ------------------------------------------------------------------
     def _resolve_tag(self, name: str, stype: str) -> str:
@@ -66,3 +87,11 @@ class StyleRegistry:
 
     def is_heading(self, style_id: Optional[str]) -> bool:
         return self.get_tag(style_id) in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
+
+    def get_list_numid(self, style_id: Optional[str]) -> Optional[Tuple[str, int]]:
+        """(numId, ilvl) declared on the style itself, if any — the
+        fallback for paragraphs that rely on a list quick style (e.g.
+        "List Bullet") instead of setting w:numPr directly."""
+        if style_id and style_id in self._list_numid:
+            return self._list_numid[style_id]
+        return None
