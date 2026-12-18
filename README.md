@@ -22,14 +22,11 @@ structure, stripping everything else.
 
 ## Installation
 
-```bash
-pip install docx2llm
-```
+Not yet published to PyPI — install from source:
 
-Or from source:
 ```bash
-git clone https://github.com/you/docx2llm
-cd docx2llm
+git clone https://github.com/kashvibajpai1/docx-converter
+cd docx-converter
 pip install -e .
 ```
 
